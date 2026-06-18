@@ -1,13 +1,13 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene format=3 uid="uid://csux34iroaxa3"]
 
-[ext_resource type="Script" path="res://scripts/systems/party_controller.gd" id="1_party"]
-[ext_resource type="PackedScene" path="res://actors/testactor1.tscn" id="2_actor1"]
+[ext_resource type="Script" uid="uid://d04ljxd5gjx2w" path="res://scripts/systems/party_controller.gd" id="1_party"]
+[ext_resource type="PackedScene" uid="uid://dvarvk4gi6h5q" path="res://actors/test1/testactor1_normal.tscn" id="2_actor1"]
 [ext_resource type="PackedScene" path="res://actors/testactor2.tscn" id="3_actor2"]
 [ext_resource type="PackedScene" path="res://actors/testactor3.tscn" id="4_actor3"]
 
-[node name="PartyController" type="Node2D"]
+[node name="PartyController" type="Node2D" unique_id=2114795866]
 script = ExtResource("1_party")
 starting_members = Array[PackedScene]([ExtResource("2_actor1"), ExtResource("3_actor2"), ExtResource("4_actor3")])
 
-[node name="Members" type="Node2D" parent="."]
+[node name="Members" type="Node2D" parent="." unique_id=1551844326]
 z_index = 10

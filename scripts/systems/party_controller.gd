@@ -46,12 +46,14 @@ func add_member(actor_scene: PackedScene) -> void:
 	actor.position = _get_join_position()
 	members_node.add_child(actor)
 	members.append(actor)
+	_sync_party_autoload()
 
 
 func remove_member(actor: CharacterBody2D) -> void:
 	if not members.has(actor):
 		return
 	members.erase(actor)
+	_sync_party_autoload()
 	actor.queue_free()
 
 
@@ -63,6 +65,7 @@ func set_leader(actor: CharacterBody2D) -> void:
 	members.remove_at(index)
 	members.push_front(actor)
 	_apply_formation_positions(positions)
+	_sync_party_autoload()
 
 
 func cycle_leader(offset: int) -> void:
@@ -74,6 +77,7 @@ func cycle_leader(offset: int) -> void:
 	else:
 		members.push_front(members.pop_back())
 	_apply_formation_positions(positions)
+	_sync_party_autoload()
 
 
 func _try_move_party(direction: Vector2) -> void:
@@ -128,3 +132,8 @@ func _apply_formation_positions(positions: Array[Vector2]) -> void:
 
 func _get_movement(actor: CharacterBody2D) -> Node:
 	return actor.get_node("GridMovement")
+
+
+func _sync_party_autoload() -> void:
+	if has_node("/root/Party"):
+		get_node("/root/Party").call("set_members", members)

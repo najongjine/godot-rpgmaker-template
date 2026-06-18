@@ -1,0 +1,16 @@
+그 다음 시스템은 이렇게 바뀌는 게 좋음:
+
+Party
+  들고 있는 것: ActorData 목록
+
+PartyController
+  필드에서 ActorData.normal_scene을 instantiate
+
+BattleScene
+  전투에서 ActorData.battle_scene을 instantiate
+
+CutscenePlayer
+  컷신에서 ActorData.cutscene_scene을 instantiate
+
+Menu Status
+  ActorData의 이름/HP/MP/레벨을 표시
