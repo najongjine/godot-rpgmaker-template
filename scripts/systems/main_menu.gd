@@ -1,14 +1,14 @@
 extends CanvasLayer
 
 const COMMANDS := [
-	"아이템",
-	"스킬",
-	"장비",
-	"상태",
-	"편성",
-	"옵션",
-	"저장",
-	"게임 종료",
+	"Item",
+	"Skill",
+	"Equip",
+	"Status",
+	"Formation",
+	"Options",
+	"Save",
+	"Game End",
 ]
 
 var _was_paused := false
@@ -135,7 +135,7 @@ func _build_ui() -> void:
 	info_panel.add_child(info_box)
 
 	_gold_label = Label.new()
-	_gold_label.text = "소지금 0 G"
+	_gold_label.text = "Gold 0 G"
 	info_box.add_child(_gold_label)
 
 	_playtime_label = Label.new()
@@ -160,17 +160,24 @@ func _refresh_party_status() -> void:
 		party_members = get_node("/root/Party").get("members")
 
 	if party_members.is_empty():
-		_status_list.add_child(_make_status_label("파티 멤버 없음"))
+		_status_list.add_child(_make_status_label("No party members"))
 		return
 
 	for index in party_members.size():
-		var actor := party_members[index] as CharacterBody2D
-		if actor == null:
+		var actor_data := party_members[index] as Resource
+		if actor_data == null:
 			continue
-		var actor_name_value: Variant = actor.get("actor_name")
-		var actor_name: String = actor.name if actor_name_value == null else str(actor_name_value)
 		var leader_mark := "  Leader" if index == 0 else ""
-		_status_list.add_child(_make_status_label("%s%s\nLv 1    HP --- / ---    MP --- / ---" % [actor_name, leader_mark]))
+		var text := "%s%s\nLv %d    HP %d / %d    MP %d / %d" % [
+			str(actor_data.get("display_name")),
+			leader_mark,
+			int(actor_data.get("level")),
+			int(actor_data.get("hp")),
+			int(actor_data.get("max_hp")),
+			int(actor_data.get("mp")),
+			int(actor_data.get("max_mp")),
+		]
+		_status_list.add_child(_make_status_label(text))
 
 
 func _make_status_label(text: String) -> Label:
@@ -184,27 +191,27 @@ func _make_status_label(text: String) -> Label:
 func _select_command(index: int) -> void:
 	match index:
 		0:
-			_detail_label.text = "아이템 목록을 여는 자리입니다."
+			_detail_label.text = "Open the item list."
 		1:
-			_detail_label.text = "캐릭터별 스킬 메뉴를 여는 자리입니다."
+			_detail_label.text = "Open skills for each actor."
 		2:
-			_detail_label.text = "장비 변경 메뉴를 여는 자리입니다."
+			_detail_label.text = "Change actor equipment."
 		3:
-			_detail_label.text = "선택한 캐릭터의 상세 상태를 보여주는 자리입니다."
+			_detail_label.text = "Show actor status details."
 		4:
-			_detail_label.text = "파티 순서를 바꾸는 편성 메뉴 자리입니다."
+			_detail_label.text = "Change party formation."
 		5:
-			_detail_label.text = "볼륨, 조작, 화면 설정 메뉴 자리입니다."
+			_detail_label.text = "Change game options."
 		6:
-			_detail_label.text = "저장 슬롯 메뉴 자리입니다."
+			_detail_label.text = "Open save slots."
 		7:
-			_detail_label.text = "타이틀로 돌아가거나 게임을 종료하는 메뉴 자리입니다."
+			_detail_label.text = "Return to title or quit the game."
 
 
 func _activate_command(index: int) -> void:
 	_select_command(index)
 	if index == 7:
-		_detail_label.text = "게임 종료 기능은 타이틀 화면이 생긴 뒤 연결하면 됩니다."
+		_detail_label.text = "Game End will be connected after the title flow exists."
 
 
 func _update_playtime() -> void:
@@ -212,4 +219,4 @@ func _update_playtime() -> void:
 	var seconds := int(elapsed / 1000) % 60
 	var minutes := int(elapsed / 60000) % 60
 	var hours := int(elapsed / 3600000)
-	_playtime_label.text = "플레이 시간 %02d:%02d:%02d" % [hours, minutes, seconds]
+	_playtime_label.text = "Playtime %02d:%02d:%02d" % [hours, minutes, seconds]

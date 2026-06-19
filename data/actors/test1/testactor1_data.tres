@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ActorData" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/actor_data.gd" id="1_data"]
+[ext_resource type="PackedScene" path="res://actors/test1/testactor1_normal.tscn" id="2_field"]
+[ext_resource type="Texture2D" path="res://resources/chars/test1/test1_face.png" id="3_face"]
+[ext_resource type="Texture2D" path="res://resources/chars/test1/test1_battler.png" id="4_battler"]
+
+[resource]
+script = ExtResource("1_data")
+actor_id = "testactor1"
+display_name = "Test Actor 1"
+level = 1
+hp = 100
+max_hp = 100
+mp = 30
+max_mp = 30
+field_scene = ExtResource("2_field")
+face_texture = ExtResource("3_face")
+battler_texture = ExtResource("4_battler")
