@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="BattleTroop" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/battle_troop.gd" id="1_data"]
+[ext_resource type="Resource" path="res://data/enemies/slime.tres" id="2_slime"]
+[ext_resource type="Resource" path="res://data/enemies/bat.tres" id="3_bat"]
+
+[resource]
+script = ExtResource("1_data")
+troop_name = "Forest Test Troop"
+enemies = Array[Resource]([ExtResource("2_slime"), ExtResource("3_bat"), ExtResource("2_slime")])

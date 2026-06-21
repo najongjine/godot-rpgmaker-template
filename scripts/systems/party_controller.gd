@@ -1,5 +1,7 @@
 extends Node2D
 
+const TEST_BATTLE_SCENE := preload("res://scenes/battle/battle_scene.tscn")
+
 @export var starting_actors: Array[Resource] = []
 @export var spawn_position := Vector2(120, 120)
 @export var tile_size := 48
@@ -8,6 +10,7 @@ extends Node2D
 
 var members: Array[Resource] = []
 var field_members: Array[CharacterBody2D] = []
+var _battle_instance: Node = null
 
 
 func _ready() -> void:
@@ -34,6 +37,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		cycle_leader(-1)
 	elif event.keycode == KEY_E:
 		cycle_leader(1)
+	elif event.keycode == KEY_B:
+		start_test_battle()
 
 
 func add_member(actor_data: Resource) -> void:
@@ -94,6 +99,19 @@ func cycle_leader(offset: int) -> void:
 		field_members.push_front(field_members.pop_back())
 	_apply_formation_positions(positions)
 	_sync_party_autoload()
+
+
+func start_test_battle() -> void:
+	if _battle_instance != null or members.is_empty():
+		return
+
+	_battle_instance = TEST_BATTLE_SCENE.instantiate()
+	_battle_instance.tree_exited.connect(_clear_battle_instance)
+	get_tree().current_scene.add_child(_battle_instance)
+
+
+func _clear_battle_instance() -> void:
+	_battle_instance = null
 
 
 func _try_move_party(direction: Vector2) -> void:

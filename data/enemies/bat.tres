@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1_data"]
+[ext_resource type="Texture2D" path="res://resources/enemies/bat.svg" id="2_texture"]
+
+[resource]
+script = ExtResource("1_data")
+enemy_id = "bat"
+display_name = "Bat"
+hp = 44
+max_hp = 44
+attack = 14
+defense = 2
+exp_reward = 5
+gold_reward = 9
+battler_texture = ExtResource("2_texture")

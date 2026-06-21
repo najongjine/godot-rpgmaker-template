@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1_data"]
+[ext_resource type="Texture2D" path="res://resources/enemies/slime.svg" id="2_texture"]
+
+[resource]
+script = ExtResource("1_data")
+enemy_id = "slime"
+display_name = "Slime"
+hp = 58
+max_hp = 58
+attack = 11
+defense = 3
+exp_reward = 4
+gold_reward = 7
+battler_texture = ExtResource("2_texture")

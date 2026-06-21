@@ -1,0 +1,10 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/battle_scene.gd" id="1_battle"]
+[ext_resource type="Resource" path="res://data/troops/test_troop.tres" id="2_troop"]
+
+[node name="BattleScene" type="CanvasLayer"]
+process_mode = 3
+layer = 50
+script = ExtResource("1_battle")
+troop = ExtResource("2_troop")

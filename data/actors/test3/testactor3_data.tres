@@ -1,9 +1,10 @@
-[gd_resource type="Resource" script_class="ActorData" load_steps=6 format=3]
+[gd_resource type="Resource" script_class="ActorData" load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/data/actor_data.gd" id="1_data"]
 [ext_resource type="PackedScene" path="res://actors/test3/testactor3_normal.tscn" id="2_field"]
 [ext_resource type="Texture2D" path="res://resources/chars/test3/test3_face.png" id="3_face"]
 [ext_resource type="Texture2D" path="res://resources/chars/test3/test3_battler.png" id="4_battler"]
+[ext_resource type="PackedScene" path="res://actors/test3/testactor3_battle.tscn" id="5_battle"]
 
 [resource]
 script = ExtResource("1_data")
@@ -15,5 +16,6 @@ max_hp = 80
 mp = 50
 max_mp = 50
 field_scene = ExtResource("2_field")
+battle_scene = ExtResource("5_battle")
 face_texture = ExtResource("3_face")
 battler_texture = ExtResource("4_battler")

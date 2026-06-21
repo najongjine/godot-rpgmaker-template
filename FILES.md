@@ -24,9 +24,14 @@ project.godot
        -> reads starting ActorData resources
        -> creates each actor's field scene
        -> moves the field party
+       -> opens the test battle with B
   -> MainMenu autoload
        -> opens/closes with Esc
        -> reads Party ActorData for status display
+  -> scenes/battle/battle_scene.tscn
+       -> reads Party ActorData resources
+       -> reads BattleTroop enemy resources
+       -> runs side-view turn battle
 ```
 
 ## Files You Will Touch Often
@@ -86,6 +91,7 @@ Responsibilities:
 - Move the leader
 - Make followers step into previous party positions
 - Handle `Q` / `E` leader cycling
+- Start the current test battle with `B`
 - Sync current members into `Party`
 
 Use this file when you want to change field movement or party-following behavior.
@@ -215,12 +221,86 @@ hp
 max_hp
 mp
 max_mp
+attack
+defense
 field_scene
 battle_scene
 cutscene_scene
 face_texture
 battler_texture
 ```
+
+## Battle System
+
+### `scenes/battle/battle_scene.tscn`
+
+Side-view battle scene.
+
+Press `B` on the map to open this test battle.
+
+Current flow:
+
+```text
+Actor turn
+  -> Attack, Guard, or Escape
+  -> choosing Attack lets you click an enemy
+Enemy turn
+  -> each living enemy attacks a living actor
+Battle end
+  -> victory when all enemies reach 0 HP
+  -> defeat when all actors reach 0 HP
+```
+
+This is intentionally data-driven. The battle scene reads the current party from `/root/Party`, so it uses the same `ActorData` resources as the map and menu.
+
+### `scripts/systems/battle_scene.gd`
+
+Builds the battle UI and runs the turn loop.
+
+Responsibilities:
+
+- Show actor battler images on the right
+- Show enemy battler images on the left
+- Handle Attack, Guard, Escape, victory, and defeat
+- Write actor HP changes back into `ActorData`
+
+### `scripts/data/enemy_data.gd`
+
+Resource script for monster data.
+
+Stores:
+
+```text
+enemy_id
+display_name
+hp
+max_hp
+mp
+max_mp
+attack
+defense
+exp_reward
+gold_reward
+battler_texture
+```
+
+### `scripts/data/battle_troop.gd`
+
+Resource script for enemy groups.
+
+This is the RPG Maker-style "troop" concept. A troop is just a named list of enemy resources.
+
+### `data/enemies/slime.tres`
+
+Test Slime enemy data.
+
+### `data/enemies/bat.tres`
+
+Test Bat enemy data.
+
+### `data/troops/test_troop.tres`
+
+The current test troop used by `battle_scene.tscn`.
 
 ### `data/actors/test1/testactor1_data.tres`
 

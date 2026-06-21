@@ -8,6 +8,8 @@ class_name ActorData
 @export var max_hp := 100
 @export var mp := 30
 @export var max_mp := 30
+@export var attack := 18
+@export var defense := 8
 
 @export var field_scene: PackedScene
 @export var battle_scene: PackedScene
