@@ -10,12 +10,20 @@ var _current_actor_index := 0
 var _choosing_target := false
 var _guarding_actor_ids: Array[String] = []
 var _battle_ended := false
+var _battle_victory := false
 var _previous_pause_state := false
 var _enemy_target_buttons: Array[Button] = []
+var _is_animating := false
+var _actor_views: Array[Control] = []
+var _actor_sprites: Array[AnimatedSprite2D] = []
+var _actor_labels: Array[Label] = []
+var _turn_markers: Array[Label] = []
+var _actor_animation_states: Array[StringName] = []
 
 var _root: Control
 var _actor_layer: Control
 var _enemy_layer: Control
+var _effect_layer: Control
 var _status_list: VBoxContainer
 var _log_label: Label
 var _attack_button: Button
@@ -36,6 +44,8 @@ func _ready() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not (event is InputEventKey and event.pressed and not event.echo):
+		return
+	if _is_animating:
 		return
 
 	if event.keycode == KEY_ESCAPE and _choosing_target:
@@ -100,6 +110,10 @@ func _build_ui() -> void:
 	_actor_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
 	stage.add_child(_actor_layer)
 
+	_effect_layer = Control.new()
+	_effect_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	stage.add_child(_effect_layer)
+
 	var bottom := HBoxContainer.new()
 	bottom.anchor_left = 0.0
 	bottom.anchor_top = 1.0
@@ -154,6 +168,7 @@ func _build_ui() -> void:
 	_log_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	log_panel.add_child(_log_label)
 
+	_create_actor_views()
 	_refresh_views()
 
 
@@ -171,30 +186,67 @@ func _refresh_views() -> void:
 	_refresh_status_view()
 
 
-func _refresh_actor_view() -> void:
+func _create_actor_views() -> void:
 	for child in _actor_layer.get_children():
 		child.queue_free()
+	_actor_views.clear()
+	_actor_sprites.clear()
+	_actor_labels.clear()
+	_turn_markers.clear()
+	_actor_animation_states.clear()
 
 	for index in _actors.size():
 		var actor := _actors[index]
-		var position := _actor_position(index)
+		var base_position := _actor_position(index)
+
+		var marker := Label.new()
+		marker.text = "v"
+		marker.position = base_position + Vector2(52, 6)
+		marker.size = Vector2(24, 24)
+		marker.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_actor_layer.add_child(marker)
+		_turn_markers.append(marker)
 
 		var battler := _make_actor_battler_view(actor)
-		battler.position = position
-		battler.modulate = Color(1, 1, 1, 0.38) if _is_actor_defeated(actor) else Color.WHITE
+		battler.position = base_position
 		_actor_layer.add_child(battler)
+		_actor_views.append(battler)
+		_actor_sprites.append(battler.get_meta("battle_sprite", null) as AnimatedSprite2D)
+		_actor_animation_states.append(&"")
 
 		var label := Label.new()
-		label.position = position + Vector2(-136, 33)
+		label.position = base_position + Vector2(-136, 33)
 		label.size = Vector2(130, 58)
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		_actor_layer.add_child(label)
+		_actor_labels.append(label)
+
+
+func _refresh_actor_view() -> void:
+	for index in _actors.size():
+		var actor := _actors[index]
+		var is_current_actor := index == _current_actor_index and not _battle_ended and not _is_actor_defeated(actor)
+		var position := _actor_position(index)
+		if is_current_actor:
+			position += Vector2(-24, 0)
+
+		var marker := _turn_markers[index]
+		marker.position = position + Vector2(52, 6)
+		marker.visible = is_current_actor
+
+		var battler := _actor_views[index]
+		battler.position = position
+		battler.modulate = Color(1, 1, 1, 0.38) if _is_actor_defeated(actor) else Color.WHITE
+
+		var label := _actor_labels[index]
+		label.position = position + Vector2(-136, 33)
 		label.text = "%s\nHP %d / %d" % [
 			str(actor.get("display_name")),
 			int(actor.get("hp")),
 			int(actor.get("max_hp")),
 		]
-		_actor_layer.add_child(label)
+		_set_actor_base_animation(index, _animation_for_actor(actor, is_current_actor))
 
 
 func _refresh_enemy_view() -> void:
@@ -288,7 +340,7 @@ func _start_actor_turn() -> void:
 
 
 func _choose_attack_target() -> void:
-	if _battle_ended:
+	if _battle_ended or _is_animating:
 		return
 	_choosing_target = true
 	_log("Choose an enemy target. Press Enter to attack, Esc to cancel.")
@@ -304,7 +356,7 @@ func _cancel_target_choice() -> void:
 
 
 func _actor_attack(enemy_index: int) -> void:
-	if _battle_ended or not _choosing_target:
+	if _battle_ended or _is_animating or not _choosing_target:
 		return
 	if enemy_index < 0 or enemy_index >= _enemies.size():
 		return
@@ -316,30 +368,40 @@ func _actor_attack(enemy_index: int) -> void:
 	var actor := _actors[_current_actor_index]
 	var enemy_data := enemy["data"] as Resource
 	var damage := _calculate_damage(int(actor.get("attack")), int(enemy_data.get("defense")))
+	_choosing_target = false
+	_set_command_enabled(false)
+	_refresh_views()
+	_log("%s attacks!" % str(actor.get("display_name")))
+	await _play_actor_action(_current_actor_index, &"attack", 0.70)
+	_log("%s hits %s!" % [str(actor.get("display_name")), str(enemy_data.get("display_name"))])
+	await _show_hit_effect(_enemy_position(enemy_index) + Vector2(75, 50))
 	enemy["hp"] = int(enemy["hp"]) - damage
 	_enemies[enemy_index] = enemy
-	_log("%s attacks %s for %d damage." % [
-		str(actor.get("display_name")),
-		str(enemy_data.get("display_name")),
-		damage,
-	])
+	_is_animating = true
+	_refresh_views()
+	_show_damage_popup(_effect_layer, _enemy_position(enemy_index) + Vector2(58, 42), damage)
+	_log("%s takes %d damage." % [str(enemy_data.get("display_name")), damage])
+	await get_tree().create_timer(0.55).timeout
+	_is_animating = false
 	_advance_after_actor_action()
 
 
 func _actor_guard() -> void:
-	if _battle_ended:
+	if _battle_ended or _is_animating:
 		return
 
 	var actor := _actors[_current_actor_index]
 	var actor_id := str(actor.get("actor_id"))
 	if not _guarding_actor_ids.has(actor_id):
 		_guarding_actor_ids.append(actor_id)
+	_set_command_enabled(false)
+	await _play_actor_action(_current_actor_index, &"guard", 0.32)
 	_log("%s guards." % str(actor.get("display_name")))
 	_advance_after_actor_action()
 
 
 func _try_escape() -> void:
-	if _battle_ended:
+	if _battle_ended or _is_animating:
 		return
 
 	if randi_range(0, 99) < 70:
@@ -381,12 +443,15 @@ func _enemy_turn() -> void:
 		if _guarding_actor_ids.has(str(target.get("actor_id"))):
 			damage = maxi(1, int(ceilf(float(damage) * 0.5)))
 
+		_log("%s attacks!" % str(enemy_data.get("display_name")))
+		await get_tree().create_timer(0.35).timeout
+		_log("%s hits %s!" % [str(enemy_data.get("display_name")), str(target.get("display_name"))])
+		await _show_hit_effect(_actor_position(_actors.find(target)) + Vector2(64, 52))
 		target.set("hp", maxi(0, int(target.get("hp")) - damage))
-		_log("%s attacks %s for %d damage." % [
-			str(enemy_data.get("display_name")),
-			str(target.get("display_name")),
-			damage,
-		])
+		_refresh_views()
+		_show_damage_popup(_effect_layer, _actor_position(_actors.find(target)) + Vector2(50, 40), damage)
+		_log("%s takes %d damage." % [str(target.get("display_name")), damage])
+		await _play_actor_action(_actors.find(target), &"got_hit", 0.32)
 
 	_guarding_actor_ids.clear()
 	_current_actor_index = 0
@@ -418,11 +483,16 @@ func _check_battle_end() -> bool:
 
 func _end_battle(victory: bool, message: String) -> void:
 	_battle_ended = true
+	_battle_victory = victory
 	_choosing_target = false
 	_set_command_enabled(false)
 	_close_button.visible = true
 	_log(message)
 	_refresh_views()
+	if victory:
+		for index in _actors.size():
+			if not _is_actor_defeated(_actors[index]):
+				_play_actor_animation(index, &"victory")
 	battle_finished.emit(victory)
 	_close_button.grab_focus()
 
@@ -433,9 +503,9 @@ func _finish_and_close(_victory: bool) -> void:
 
 
 func _set_command_enabled(enabled: bool) -> void:
-	_attack_button.disabled = not enabled
-	_guard_button.disabled = not enabled
-	_escape_button.disabled = not enabled
+	_attack_button.disabled = not enabled or _is_animating
+	_guard_button.disabled = not enabled or _is_animating
+	_escape_button.disabled = not enabled or _is_animating
 
 
 func _focus_first_enemy_target() -> void:
@@ -450,6 +520,144 @@ func _calculate_damage(attack: int, defense: int) -> int:
 	return maxi(1, base + randi_range(-3, 3))
 
 
+func _set_actor_base_animation(actor_index: int, animation_name: StringName) -> void:
+	if _is_animating:
+		return
+	if actor_index < 0 or actor_index >= _actor_animation_states.size():
+		return
+	if _actor_animation_states[actor_index] == animation_name:
+		return
+	_actor_animation_states[actor_index] = animation_name
+	_play_actor_animation(actor_index, animation_name)
+
+
+func _play_actor_action(actor_index: int, animation_name: StringName, fallback_duration: float) -> void:
+	_is_animating = true
+	if animation_name == &"attack":
+		_lunge_actor(actor_index)
+	if actor_index >= 0 and actor_index < _actor_animation_states.size():
+		_actor_animation_states[actor_index] = animation_name
+	var duration := _play_actor_animation(actor_index, animation_name)
+	if duration <= 0.0:
+		duration = fallback_duration
+	await get_tree().create_timer(duration).timeout
+	_is_animating = false
+	if actor_index >= 0 and actor_index < _actors.size():
+		_actor_animation_states[actor_index] = &""
+		_set_actor_base_animation(actor_index, _animation_for_actor(_actors[actor_index], actor_index == _current_actor_index))
+
+
+func _play_actor_animation(actor_index: int, animation_name: StringName) -> float:
+	if actor_index < 0 or actor_index >= _actors.size():
+		return 0.0
+
+	return _play_actor_animation_on_view(actor_index, animation_name)
+
+
+func _lunge_actor(actor_index: int) -> void:
+	var view := _actor_views[actor_index] if actor_index >= 0 and actor_index < _actor_views.size() else null
+	if view == null:
+		return
+
+	var start_position := view.position
+	var tween := create_tween()
+	tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	tween.tween_property(view, "position", start_position + Vector2(-34, 0), 0.12)
+	tween.tween_property(view, "position", start_position, 0.18)
+
+
+func _play_actor_animation_on_view(actor_index: int, animation_name: StringName) -> float:
+	if actor_index < 0 or actor_index >= _actor_sprites.size():
+		return 0.0
+
+	var sprite := _actor_sprites[actor_index]
+	if sprite == null or sprite.sprite_frames == null:
+		print("Battle animation failed: missing sprite for actor index ", actor_index)
+		return 0.0
+
+	if not sprite.sprite_frames.has_animation(animation_name):
+		print("Battle animation missing: ", animation_name, " for ", sprite.get_parent().name)
+		animation_name = &"idle" if sprite.sprite_frames.has_animation(&"idle") else sprite.animation
+	print("Battle animation: ", sprite.get_parent().name, " -> ", animation_name)
+	sprite.stop()
+	sprite.play(animation_name)
+	return _animation_duration(sprite, animation_name)
+
+
+func _animation_duration(sprite: AnimatedSprite2D, animation_name: StringName) -> float:
+	if sprite == null or sprite.sprite_frames == null:
+		return 0.0
+	if not sprite.sprite_frames.has_animation(animation_name):
+		return 0.0
+
+	var frame_count := sprite.sprite_frames.get_frame_count(animation_name)
+	var speed := sprite.sprite_frames.get_animation_speed(animation_name) * sprite.speed_scale
+	if frame_count <= 0 or speed <= 0.0:
+		return 0.0
+
+	var duration := 0.0
+	for frame_index in frame_count:
+		duration += sprite.sprite_frames.get_frame_duration(animation_name, frame_index) / speed
+	return clampf(duration, 0.22, 1.4)
+
+
+func _show_damage_popup(parent: Control, position: Vector2, damage: int) -> void:
+	var label := Label.new()
+	label.text = str(damage)
+	label.position = position
+	label.size = Vector2(72, 28)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.add_theme_color_override("font_color", Color(1.0, 0.86, 0.32))
+	label.add_theme_font_size_override("font_size", 22)
+	parent.add_child(label)
+
+	var tween := create_tween()
+	tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	tween.set_parallel(true)
+	tween.tween_property(label, "position", position + Vector2(0, -28), 0.45)
+	tween.tween_property(label, "modulate:a", 0.0, 0.45)
+	tween.finished.connect(label.queue_free)
+
+
+func _show_hit_effect(position: Vector2) -> void:
+	_is_animating = true
+	var flash := ColorRect.new()
+	flash.color = Color(1.0, 0.92, 0.45, 0.92)
+	flash.position = position - Vector2(22, 22)
+	flash.size = Vector2(44, 44)
+	flash.pivot_offset = Vector2(22, 22)
+	flash.rotation = 0.78
+	_effect_layer.add_child(flash)
+
+	var ring := Panel.new()
+	ring.position = position - Vector2(28, 28)
+	ring.size = Vector2(56, 56)
+	ring.modulate = Color(1.0, 0.45, 0.24, 0.9)
+	_effect_layer.add_child(ring)
+
+	var tween := create_tween()
+	tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	tween.set_parallel(true)
+	tween.tween_property(flash, "scale", Vector2(1.65, 1.65), 0.18).from(Vector2(0.25, 0.25))
+	tween.tween_property(flash, "modulate:a", 0.0, 0.18)
+	tween.tween_property(ring, "scale", Vector2(1.35, 1.35), 0.22).from(Vector2(0.45, 0.45))
+	tween.tween_property(ring, "modulate:a", 0.0, 0.22)
+	await tween.finished
+	flash.queue_free()
+	ring.queue_free()
+	_is_animating = false
+
+
+func _animation_for_actor(actor: Resource, is_current_actor: bool) -> StringName:
+	if _battle_ended and _battle_victory and not _is_actor_defeated(actor):
+		return &"victory"
+	if _is_actor_defeated(actor):
+		return &"dead"
+	if _guarding_actor_ids.has(str(actor.get("actor_id"))):
+		return &"guard"
+	return &"idle" if is_current_actor else &"idle"
+
+
 func _make_actor_battler_view(actor: Resource) -> Control:
 	var battle_scene := actor.get("battle_scene") as PackedScene
 	if battle_scene != null:
@@ -458,31 +666,29 @@ func _make_actor_battler_view(actor: Resource) -> Control:
 
 
 func _make_scene_battler_view(actor: Resource, battle_scene: PackedScene) -> Control:
-	var container := SubViewportContainer.new()
+	var container := Control.new()
+	container.process_mode = Node.PROCESS_MODE_ALWAYS
 	container.size = Vector2(128, 128)
 	container.custom_minimum_size = Vector2(128, 128)
-	container.stretch = true
-
-	var viewport := SubViewport.new()
-	viewport.size = Vector2i(128, 128)
-	viewport.transparent_bg = true
-	viewport.render_target_clear_mode = SubViewport.CLEAR_MODE_ALWAYS
-	viewport.disable_3d = true
-	container.add_child(viewport)
 
 	var battler := battle_scene.instantiate()
+	battler.process_mode = Node.PROCESS_MODE_ALWAYS
 	if battler.has_method("set_actor_data"):
 		battler.call("set_actor_data", actor)
+	var sprite := battler.get_node_or_null("AnimatedSprite2D") as AnimatedSprite2D
+	if sprite != null:
+		sprite.process_mode = Node.PROCESS_MODE_ALWAYS
+		container.set_meta("battle_sprite", sprite)
 	if battler is Node2D:
-		battler.position = Vector2(64, 96)
-		battler.scale = Vector2(2.0, 2.0)
+		battler.position = Vector2(64, 78)
+		battler.scale = Vector2.ONE
 	var movement := battler.get_node_or_null("GridMovement")
 	if movement != null:
 		movement.process_mode = Node.PROCESS_MODE_DISABLED
 	var collision := battler.get_node_or_null("CollisionShape2D")
 	if collision != null:
 		collision.process_mode = Node.PROCESS_MODE_DISABLED
-	viewport.add_child(battler)
+	container.add_child(battler)
 	return container
 
 
