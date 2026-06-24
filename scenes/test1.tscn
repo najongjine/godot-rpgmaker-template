@@ -1,3 +1,10 @@
-[gd_scene format=3 uid="uid://3mfh6kohopn2"]
+[gd_scene load_steps=3 format=3 uid="uid://3mfh6kohopn2"]
+
+[ext_resource type="PackedScene" path="res://scenes/npcs/test_npc.tscn" id="1_test_npc"]
+[ext_resource type="PackedScene" path="res://scenes/npcs/test_cutscene_npc.tscn" id="2_cutscene_npc"]
 
 [node name="Main" type="Node2D"]
+
+[node name="TestNpc" parent="." instance=ExtResource("1_test_npc")]
+
+[node name="TestCutsceneNpc" parent="." instance=ExtResource("2_cutscene_npc")]

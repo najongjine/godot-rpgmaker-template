@@ -465,13 +465,13 @@ func _check_battle_end() -> bool:
 		return true
 
 	if _alive_enemy_count() == 0:
-		var exp := 0
+		var exp_total := 0
 		var gold := 0
 		for enemy in _enemies:
 			var data := enemy["data"] as Resource
-			exp += int(data.get("exp_reward"))
+			exp_total += int(data.get("exp_reward"))
 			gold += int(data.get("gold_reward"))
-		_end_battle(true, "Victory! Gained %d EXP and %d G." % [exp, gold])
+		_end_battle(true, "Victory! Gained %d EXP and %d G." % [exp_total, gold])
 		return true
 
 	if _alive_actor_count() == 0:

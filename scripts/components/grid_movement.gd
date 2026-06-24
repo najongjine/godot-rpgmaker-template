@@ -50,6 +50,10 @@ func step_to(target_position: Vector2) -> void:
 	_update_sprite_walking()
 
 
+func get_facing_direction() -> Vector2:
+	return _facing_direction
+
+
 func _physics_process(delta: float) -> void:
 	if not is_moving:
 		return

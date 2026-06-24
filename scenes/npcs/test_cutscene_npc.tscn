@@ -1,0 +1,23 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/components/interactable.gd" id="1_interactable"]
+[ext_resource type="Texture2D" path="res://resources/chars/test3/test3_walk.png" id="2_walk"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_npc"]
+atlas = ExtResource("2_walk")
+region = Rect2(48, 0, 48, 48)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
+size = Vector2(30, 38)
+
+[node name="TestCutsceneNpc" type="CharacterBody2D" groups=["interactables"]]
+position = Vector2(168, 72)
+collision_layer = 0
+script = ExtResource("1_interactable")
+cutscene_json = "data/cutscenes/test_cutscene.json"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_body")
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture = SubResource("AtlasTexture_npc")

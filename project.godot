@@ -20,6 +20,8 @@ config/icon="res://icon.svg"
 Party="*res://scripts/systems/party.gd"
 PartyController="*res://systems/party_controller.tscn"
 MainMenu="*res://scripts/systems/main_menu.gd"
+DialogueManager="*res://scripts/systems/dialogue_manager.gd"
+CutscenePlayer="*res://scripts/systems/cutscene_player.gd"
 
 [display]
 

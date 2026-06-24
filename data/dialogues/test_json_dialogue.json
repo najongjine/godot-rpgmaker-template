@@ -1,0 +1,17 @@
+{
+  "id": "test_json_dialogue",
+  "lines": [
+	{
+	  "speaker": "JSON NPC",
+	  "text": "이 파일은 Godot 에디터 없이 메모장으로 고칠 수 있는 JSON 대화야.",
+	  "face": "res://resources/chars/test3/test3_face.png",
+	  "face_position": "left"
+	},
+	{
+	  "speaker": "JSON NPC",
+	  "text": "NPC에는 dialogue_json에 이 파일 경로만 연결하면 돼.",
+	  "face": "res://resources/chars/test3/test3_face.png",
+	  "face_position": "left"
+	}
+  ]
+}

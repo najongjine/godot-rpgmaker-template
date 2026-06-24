@@ -1,0 +1,17 @@
+{
+  "id": "test_npc_dialogue",
+  "lines": [
+	{
+	  "speaker": "테스트 NPC",
+	  "text": "안녕. 이건 일반 NPC 대화 JSON 예제야.",
+	  "face": "res://resources/chars/test2/test2_face.png",
+	  "face_position": "left"
+	},
+	{
+	  "speaker": "주인공",
+	  "text": "이제 JSON 파일만 고치면 대화를 바꿀 수 있는 구조구나.",
+	  "face": "res://resources/chars/test1/test1_face.png",
+	  "face_position": "right"
+	}
+  ]
+}

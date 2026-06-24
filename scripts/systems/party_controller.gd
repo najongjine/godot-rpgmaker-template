@@ -1,6 +1,7 @@
 extends Node2D
 
 const TEST_BATTLE_SCENE := preload("res://scenes/battle/battle_scene.tscn")
+const CONFIRM_KEYS := [KEY_Z, KEY_ENTER, KEY_SPACE]
 
 @export var starting_actors: Array[Resource] = []
 @export var spawn_position := Vector2(120, 120)
@@ -19,7 +20,7 @@ func _ready() -> void:
 
 
 func _physics_process(_delta: float) -> void:
-	if field_members.is_empty() or _is_party_moving():
+	if field_members.is_empty() or _is_party_moving() or _is_scene_locked():
 		return
 
 	var direction := _read_direction()
@@ -30,10 +31,13 @@ func _physics_process(_delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not (event is InputEventKey and event.pressed and not event.echo):
 		return
-	if _is_party_moving():
+	if _is_party_moving() or _is_scene_locked():
 		return
 
-	if event.keycode == KEY_Q:
+	if CONFIRM_KEYS.has(event.keycode):
+		_try_interact()
+		get_viewport().set_input_as_handled()
+	elif event.keycode == KEY_Q:
 		cycle_leader(-1)
 	elif event.keycode == KEY_E:
 		cycle_leader(1)
@@ -114,6 +118,16 @@ func _clear_battle_instance() -> void:
 	_battle_instance = null
 
 
+func move_party_for_cutscene(direction: Vector2) -> void:
+	if field_members.is_empty():
+		return
+	while _is_party_moving():
+		await get_tree().physics_frame
+	_try_move_party(direction)
+	while _is_party_moving():
+		await get_tree().physics_frame
+
+
 func _try_move_party(direction: Vector2) -> void:
 	var previous_positions := _get_member_positions()
 	var leader_movement := _get_movement(field_members[0])
@@ -124,10 +138,50 @@ func _try_move_party(direction: Vector2) -> void:
 		_get_movement(field_members[index]).call("step_to", previous_positions[index - 1])
 
 
+func _try_interact() -> void:
+	var target := _find_interactable_in_front()
+	if target == null:
+		return
+	if target.has_method("interact"):
+		await target.call("interact", field_members[0])
+
+
+func _find_interactable_in_front() -> Node:
+	if field_members.is_empty():
+		return null
+
+	var leader := field_members[0]
+	var facing := Vector2.DOWN
+	var movement := _get_movement(leader)
+	if movement.has_method("get_facing_direction"):
+		facing = movement.call("get_facing_direction")
+
+	var target_position := leader.position + facing * tile_size
+	var best_node: Node = null
+	var best_distance := tile_size * 0.4
+	for node in get_tree().get_nodes_in_group("interactables"):
+		var node_2d := node as Node2D
+		if node_2d == null:
+			continue
+		var distance := node_2d.global_position.distance_to(target_position)
+		if distance < best_distance:
+			best_distance = distance
+			best_node = node
+	return best_node
+
+
 func _is_party_moving() -> bool:
 	for actor in field_members:
 		if bool(_get_movement(actor).get("is_moving")):
 			return true
+	return false
+
+
+func _is_scene_locked() -> bool:
+	if has_node("/root/DialogueManager") and bool(get_node("/root/DialogueManager").get("is_playing")):
+		return true
+	if has_node("/root/CutscenePlayer") and bool(get_node("/root/CutscenePlayer").get("is_playing")):
+		return true
 	return false
 
 

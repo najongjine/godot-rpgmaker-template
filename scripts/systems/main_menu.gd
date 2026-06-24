@@ -216,7 +216,7 @@ func _activate_command(index: int) -> void:
 
 func _update_playtime() -> void:
 	var elapsed: int = max(0, Time.get_ticks_msec() - _game_started_msec)
-	var seconds := int(elapsed / 1000) % 60
-	var minutes := int(elapsed / 60000) % 60
-	var hours := int(elapsed / 3600000)
+	var seconds := int(elapsed / 1000.0) % 60
+	var minutes := int(elapsed / 60000.0) % 60
+	var hours := int(elapsed / 3600000.0)
 	_playtime_label.text = "Playtime %02d:%02d:%02d" % [hours, minutes, seconds]

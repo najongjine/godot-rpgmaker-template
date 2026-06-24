@@ -1,0 +1,18 @@
+{
+  "id": "test_cutscene",
+  "commands": [
+	{
+	  "command": "dialogue",
+	  "path": "data/dialogues/test_npc_dialogue.json"
+	},
+	{
+	  "command": "wait",
+	  "seconds": 0.25
+	},
+	{
+	  "command": "move_party",
+	  "direction": "down",
+	  "steps": 4
+	}
+  ]
+}

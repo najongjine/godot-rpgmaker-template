@@ -456,3 +456,26 @@ MainMenu reads ActorData stats
 ```
 
 This keeps character data separate from character scene presentation.
+
+## JSON Dialogue and Cutscene System
+
+See `DIALOGUE_SYSTEM.md` for the beginner-facing usage guide. Dialogue and cutscene content is now JSON-first, so normal authoring should happen in `data/dialogues/*.json` and `data/cutscenes/*.json`.
+
+New runtime flow:
+
+```text
+NPC with Interactable
+  -> Z / Enter / Space from PartyController
+  -> DialogueManager for normal dialogue
+  -> CutscenePlayer for cutscene commands
+```
+
+Important files:
+
+- `scripts/systems/dialogue_manager.gd`
+- `scripts/systems/cutscene_player.gd`
+- `scripts/components/interactable.gd`
+- `data/dialogues/test_npc_dialogue.json`
+- `data/cutscenes/test_cutscene.json`
+- `scenes/npcs/test_npc.tscn`
+- `scenes/npcs/test_cutscene_npc.tscn`
